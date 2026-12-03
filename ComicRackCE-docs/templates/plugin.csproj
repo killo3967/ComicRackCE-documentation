@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Local mirror of the internal ComicRack CE compiler for a source plugin (.csplugin + .cs).
+
+    ComicRack compiles the folder on startup; this project only exists to get a fast loop
+    in an IDE. It must replicate EXACTLY the reference set the internal compiler uses:
+      - defaultFrameworkReferences (CSharpSourcePluginInitializer.cs)
+      - hostReferences (ComicRack.Plugins, ComicRack.Engine, cYo.Common, cYo.Common.Windows)
+      - whatever the .csplugin declares in FrameworkReferences / References
+    If this project references more than the .csplugin, the local build passes and ComicRack
+    fails with CS0103/CS0246.
+
+    Copy it next to the plugin's .cs and adjust AssemblyName.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <!-- The internal compiler uses 14.0 by default. -->
+    <LangVersion>14.0</LangVersion>
+    <OutputType>Library</OutputType>
+    <AssemblyName>MiPlugin</AssemblyName>
+    <RootNamespace>MiPlugin</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <!-- Every .cs in the folder is compiled, just as ComicRack does: do not disable. -->
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+    <ComicRackDir Condition="'$(ComicRackDir)' == ''">C:\Program Files\ComicRack Community Edition</ComicRackDir>
+  </PropertyGroup>
+
+  <!-- Default set of the internal compiler, except mscorlib and netstandard, which the SDK contributes. -->
+  <ItemGroup>
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <!-- Add here every FrameworkReferences entry of the .csplugin, for example: -->
+    <!-- <Reference Include="System.Web" /> -->
+  </ItemGroup>
+
+  <!-- hostReferences: ComicRack contributes them at run time, never copy them next to the plugin. -->
+  <ItemGroup>
+    <Reference Include="ComicRack.Engine">
+      <HintPath>$(ComicRackDir)\ComicRack.Engine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ComicRack.Plugins">
+      <HintPath>$(ComicRackDir)\ComicRack.Plugins.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="cYo.Common">
+      <HintPath>$(ComicRackDir)\cYo.Common.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="cYo.Common.Windows">
+      <HintPath>$(ComicRackDir)\cYo.Common.Windows.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- References= entries of the .csplugin: the file must be inside the plugin folder. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\SomeLocal.dll')">
+    <Reference Include="SomeLocal">
+      <HintPath>$(MSBuildProjectDirectory)\SomeLocal.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

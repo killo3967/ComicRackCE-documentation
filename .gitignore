@@ -1,0 +1,12 @@
+# The upstream source is only read; it keeps its own repository on GitHub.
+ComicRackCE-source/
+
+# Local context for the agent, not documentation for humans.
+AGENTS.md
+
+# Windows shell noise.
+Thumbs.db
+desktop.ini
+
+# Internal task scaffolding, not part of the published documentation.
+odd/
