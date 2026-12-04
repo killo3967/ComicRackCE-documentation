@@ -20,6 +20,7 @@ A folder under `Scripts\<Name>\` with:
 |---|---|
 | `<Name>.csplugin` | Marker. Its presence is what makes the folder a plugin. |
 | `*.cs` | Code. **All** the `.cs` of the folder and its subfolders are compiled, except `bin\` and `obj\`. **[source]** |
+| `package.ini` | Optional. Package metadata for *Preferences → Script Packages*: name, version, author, description, icon. Does not affect loading. **[source]** |
 | `<Name>.png` | Optional icon, 32×32, referenced from the `Image` property. |
 | `*.dll` | Local references or output of an MSBuild build. The folder is registered as a library source. **[source]** |
 
@@ -82,6 +83,82 @@ Source plugin '...' does not compile and is skipped:
 Failed to load source plugin '...': <causa>
 Skipped source plugin '...': <causa>
 ```
+
+### The script package manifest (`package.ini`)
+
+A folder under `Scripts\` is two things at once: a **compile unit** and a
+**package**. `package.ini` describes the second one. No plugin initializer reads
+it, so it cannot change whether the plugin loads or compiles; it only customizes
+the entry that *Preferences → Script Packages* shows. **[source]**
+
+`PackageManager.GetPackages` builds that list from the **directories** of
+`Scripts\` and of the pending `.Pending\` folder, so a folder without
+`package.ini` is listed anyway, filled with the defaults of
+`Package.InitValues`: **[source]**
+
+| Key | Used for | Default when missing |
+|---|---|---|
+| `Name` | Package name in the list | `FileToName`: folder name without extension, digits removed, `.` replaced by a space, then `StartToUpper` and `PascalToSpaced` |
+| `Version` | The `V<version>` suffix | Empty: no version is shown |
+| `Author` | Author text | Empty |
+| `Description` | Description text | Empty |
+| `Image` | The 32×32 icon of the package row | The load throws, the empty `catch` swallows it, the default box icon is drawn |
+| `HelpLink` | Help target | Empty |
+| `KeepFiles` | Comma-separated names preserved on update, trimmed, empty entries removed | Empty |
+
+`Image` is resolved **relative to the package folder** — `Path.Combine(PackagePath,
+value)` — and scaled to 32×32, so the value is a bare file name such as
+`translate_summary_field.png`, never an absolute path. There is **no `Logo` key**:
+legacy `package.ini` files carry `Logo` next to `Image`, and nothing reads it.
+**[source]**
+
+Minimal manifest:
+
+```ini
+Name		= Translate Summary Field (C#)
+Author		= Killo3967
+Version		= 1.0
+Description	= Translates the Summary field of the comic using Google Translate
+Image		= translate_summary_field.png
+Keepfiles =
+Helplink    =
+```
+
+### Two independent sets of names
+
+`package.ini` and the plugin class describe different objects, and confusing them
+produces a plugin that looks right in one list and wrong in the other:
+
+| Where it shows | What it names | Where the text and the icon come from |
+|---|---|---|
+| *Preferences → Script Packages* | The **package** | `package.ini`: `Name`, `Version`, `Author`, `Description`, `Image` |
+| Script list and toolbar | The **command** | The plugin class: `Key`, `Name`, `Description`, `Image` |
+
+So a C# source plugin with no `package.ini` is fully correct in the script list and
+wrong in the package list: the folder name becomes the package name and the icon
+is the default box. Check that before assuming the plugin failed to load.
+
+### Traps
+
+- **One folder, one package, one compile unit.** An IronPython script (`*.py` +
+  `package.ini`) and a C# source plugin (`*.csplugin` + `*.cs`) sharing a folder
+  produce a single package entry with two competing sets of metadata. Give each
+  plugin its own folder. **[source]**
+- **A second `.cs` anywhere under the plugin folder breaks the compile.** The
+  collector uses `Directory.EnumerateFiles(folder, "*.cs",
+  SearchOption.AllDirectories)`, and `bin` and `obj` are the **only** excluded
+  first-level folders (`buildFolders`, tested by `IsBuildOutput` on the first path
+  segment). A `.cs` under `.git\` — a git worktree or a review candidate view that
+  holds a copy of the plugin source — enters the compile set and produces
+  duplicate type plus duplicate `[assembly: PluginApiVersion]` errors, and the
+  whole plugin is skipped with `Source plugin '...' does not compile and is
+  skipped`. Keep the plugin's repository outside `Scripts\`, or keep worktrees and
+  candidate views out of it. **[source]**
+
+**[source]** read in `ComicRack.Engine/PackageManager.cs` (`Package.InitValues`,
+`Package.FileToName`, `PackageManager.GetPackages`) and
+`ComicRack.Plugins/CSharpSourcePluginInitializer.cs` (`buildFolders`,
+`IsBuildOutput`, the `result.Errors.Count > 0` branch).
 
 ---
 

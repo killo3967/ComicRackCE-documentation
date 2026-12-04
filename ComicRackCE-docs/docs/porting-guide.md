@@ -9,7 +9,7 @@ observable behavior.
 
 | IronPython | C# |
 |---|---|
-| `Package.ini` (`Name`, `Author`, `Version`, `Image`…) | Not used. The metadata goes into the `.csplugin` and into the class properties |
+| `Package.ini` (`Name`, `Author`, `Version`, `Image`…) | Still needed, but only for the package entry: it feeds *Script Packages* (`Name`, `Version`, `Author`, `Description`, `Image`) and never affects loading. The command name and icon come from the class properties; the package name, version and icon come from `package.ini` — see `plugin-contracts.md` §1 |
 | `<Nombre>.py` with `#@Name`, `#@Key`, `#@Hook`, `#@PCount` directives | A class that inherits from `DotNetPlugin` and implements the hook interfaces |
 | `import clr` / `clr.AddReference('X')` | `FrameworkReferences=` (framework) or `References=` + DLL in the folder |
 | `from System.Windows.Forms import *` | `using System.Windows.Forms;` (already referenced by default) |
